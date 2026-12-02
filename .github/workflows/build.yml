@@ -9,7 +9,7 @@ on:
       charly_lib_version:
         description: 'charly-lib release TAG (pinned) to fetch the shared host from'
         required: true
-        default: 'v2026.256.1131'
+        default: 'v2026.336.1246'
 
 permissions:
   contents: write
@@ -50,7 +50,8 @@ jobs:
           gh release download "${{ inputs.charly_lib_version }}" --repo opencharly/charly-lib \
             --pattern 'charly-lib-linux-amd64' \
             --pattern 'charly-lib-linux-arm64' \
-            --pattern '*.providers' --dir .charly-lib --clobber
+            --pattern '*.providers' \
+            --pattern '*.candy.yml' --dir .charly-lib --clobber
           for arch in amd64 arm64; do
             # The host binary (downloaded non-executable) + one plugin-<word>
             # symlink per welded plugin + its .providers manifest — the ONE
@@ -59,6 +60,9 @@ jobs:
             for f in .charly-lib/*.providers; do
               n=$(basename "$f" .providers)
               cp "$f" "plugins/$arch/$n.providers"
+              # The plugin's own candy: generate-packages unions the OS packages it
+              # declares into the package's Depends (DESIGN D-CANDY-6).
+              cp ".charly-lib/$n.candy.yml" "plugins/$arch/$n.candy.yml"
               ln -sf charly-lib "plugins/$arch/$n"
             done
           done
